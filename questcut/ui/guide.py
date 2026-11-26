@@ -333,6 +333,17 @@ health bar keeps going over the new part. Paste (<span class='k'>Ctrl+V</span>) 
 Click the button again to switch it off.</p>
 <p><b>Insert empty time:</b> Edit → <i>Insert empty time at playhead</i> (<span class='k'>Ctrl+Shift+T</span>)
 pushes everything after the red line later by the number of seconds you type.</p>
+<h3>Make a clip longer (slow motion) or shorter</h3>
+<p>Right-click a clip → <i>Make longer: slow motion</i> → <b>+20%</b>, <b>+50%</b>, <b>+80%</b> or <i>Other
+amount…</i> (also in the Edit menu). The clip plays slower but still shows the same moment from start to end.
+Everything after it, on every track, moves later, so the movie gets longer. Sound effects and HUD pieces
+<i>inside</i> the clip move with the action, so a punch sound stays on the punch. Frames, bars and looping music
+over it grow to cover it. <i>Make shorter: faster</i> does the opposite.</p>
+<p>The clip's own camera sound becomes slower and deeper (fun for a dramatic hit); <i>Other amount…</i> has a
+tick box to silence it. To slow both cameras at the same moment, Ctrl+click both clips first so they stay in
+step.</p>
+<div class='try'><b>Try it:</b> cut out the moment of a punch with <span class='k'>S</span> twice, right-click the
+middle piece → +80%. Then Ctrl+Z.</div>
 <h3>Remove a stretch of time from everything</h3>
 <ol>
 <li>Mark it: press <span class='k'>I</span> at the start and <span class='k'>O</span> at the end, or hold

@@ -788,6 +788,14 @@ class Timeline(QWidget):
             m.addAction(f"Remove the marked {rng[1] - rng[0]:.2f} s from every track  (Ctrl+Shift+Del)",
                         mw.remove_marked_time)
         m.addAction("Insert empty time at the playhead…  (Ctrl+Shift+T)", mw.insert_time_dialog)
+        if self.selected:
+            sm = m.addMenu("Make longer: slow motion (everything after moves)")
+            for pct in (20, 50, 80):
+                sm.addAction(f"+{pct}% longer", lambda p=pct: mw.stretch_selected(1 + p / 100))
+            sm.addAction("Other amount…", mw.stretch_dialog)
+            fm = m.addMenu("Make shorter: faster (everything after moves up)")
+            for pct in (20, 33, 50):
+                fm.addAction(f"−{pct}% shorter", lambda p=pct: mw.stretch_selected(1 - p / 100))
         if len(self.selected) > 1:
             m.addAction("Group the selected pieces  (G)", mw.group_selected)
         if any((self.project.clip(i) or c).props.get("group") for i in self.selected if self.project.clip(i)):

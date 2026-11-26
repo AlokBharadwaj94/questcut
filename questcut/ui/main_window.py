@@ -306,6 +306,13 @@ class MainWindow(QMainWindow):
                   "Ctrl+Shift+Delete", menu=e)
         self._act("Clear the marks", self.clear_marks, "Alt+X", menu=e)
         e.addSeparator()
+        sm = e.addMenu("Make selection longer (slow motion, everything after moves)")
+        for pct in (20, 50, 80):
+            self._act(f"+{pct}% longer", lambda p=pct: self.stretch_selected(1 + p / 100), menu=sm)
+        self._act("Other amount…", lambda: self.stretch_dialog(), menu=sm)
+        fm = e.addMenu("Make selection shorter (faster, everything after moves up)")
+        for pct in (20, 33, 50):
+            self._act(f"−{pct}% shorter", lambda p=pct: self.stretch_selected(1 - p / 100), menu=fm)
         self._act("Group selected pieces", self.group_selected, "G", menu=e)
         self._act("Ungroup", self.ungroup_selected, "Shift+G", menu=e)
         self._act("Hide / show piece", self.toggle_enabled, "H", menu=e)
@@ -1100,6 +1107,66 @@ class MainWindow(QMainWindow):
         self.status(f"Inserted {sec:.2f} s at {fmt_time(t)}: {n} piece(s) moved or got longer. HUD elements and "
                     "looping music that were running there now run {sec:.2f} s longer.".replace("{sec:.2f}",
                                                                                                 f"{sec:.2f}"), 12000)
+
+    def stretch_selected(self, factor, mute=False):
+        sel = self.selected_clips()
+        if not sel:
+            self.status("Select a clip first (click it on the timeline).")
+            return
+        for c in sel:
+            if c.media_id and not c.freeze and c.kind in ("video", "audio"):
+                new_speed = float(c.props.get("speed", 1.0) or 1.0) / factor
+                if not 0.1 <= new_speed <= 8.0:
+                    self.status(f"'{c.name}' can't go that slow or fast (speed would be {new_speed:.2f}; "
+                                "the limit is 0.1 to 8).", 12000)
+                    return
+        before = max(c.end for c in sel) - min(c.start for c in sel)
+        s0, e0 = min(c.start for c in sel), max(c.end for c in sel)
+        ids = {c.id for c in sel}
+        other_cams = sorted({c.name for c in self.project.all_clips() if c.kind == "video" and c.id not in ids
+                             and c.media_id and c.start < e0 - 0.01 and c.end > s0 + 0.01})
+        old_len = self.project.duration
+        self.push_undo()
+        delta = edit_ops.stretch_clips(self.project, sel, factor)
+        if mute:
+            for c in sel:
+                if c.kind == "video":
+                    c.props["volume"] = 0.0
+        self.refresh_all()
+        pct = round((factor - 1) * 100)
+        sound = any(c.media_id and c.kind in ("video", "audio") for c in sel)
+        msg = (f"{'+' if pct > 0 else ''}{pct}%: {before:.1f} s → {before * factor:.1f} s. "
+               f"The movie went from {old_len:.1f} s to {self.project.duration:.1f} s; everything after moved "
+               f"{'later' if delta > 0 else 'earlier'} on all tracks.")
+        if sound and not mute and factor > 1:
+            msg += " The camera sound plays slower and deeper; to silence it, set Volume to 0 in the right panel."
+        if other_cams:
+            msg += (f" Note: {', '.join(other_cams)} at the same time was not changed, so the cameras are no longer "
+                    "in step there. To change both, Ctrl+click both clips first.")
+        self.status(msg + " Ctrl+Z undoes it.", 15000)
+
+    def stretch_dialog(self):
+        from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout
+        if not self.selected_clips():
+            self.status("Select a clip first (click it on the timeline).")
+            return
+        d = QDialog(self)
+        d.setWindowTitle("Make longer or shorter")
+        f = QFormLayout(d)
+        spin = QDoubleSpinBox()
+        spin.setRange(-75, 400)
+        spin.setValue(50)
+        spin.setSuffix(" %")
+        spin.setToolTip("50 % = one and a half times as long (slow motion). −50 % = half as long (twice as fast).")
+        mute = QCheckBox("Silence the camera sound of this clip")
+        f.addRow("Change the length by", spin)
+        f.addRow("", mute)
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(d.accept)
+        bb.rejected.connect(d.reject)
+        f.addRow(bb)
+        if d.exec() and abs(spin.value()) > 0.01:
+            self.stretch_selected(1 + spin.value() / 100, mute.isChecked())
 
     def group_selected(self):
         sel = self.selected_clips()

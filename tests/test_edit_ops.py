@@ -94,3 +94,40 @@ def test_groups_and_pasted_copies_get_new_groups():
     copies = [Clip(**{**spell.__dict__, "props": dict(spell.props)}), Clip(**{**hit.__dict__, "props": dict(hit.props)})]
     renew_groups(copies)
     assert copies[0].props["group"] == copies[1].props["group"] != g
+
+
+def test_stretch_makes_clip_longer_and_moves_everything_after():
+    from questcut.edit_ops import stretch_clips
+    from questcut.renderer import source_time
+    p, cam, bar, spell, hit, loop, v1 = small_project()
+    before_src = (source_time(cam, 0), source_time(cam, cam.duration))
+    d = stretch_clips(p, [cam], 1.5)
+    assert d == 10.0 and (cam.start, cam.end) == (0, 30.0)
+    assert all(abs(x - y) < 1e-3 for x, y in zip((source_time(cam, 0), source_time(cam, cam.duration)), before_src))
+    assert spell.start == 18.0 and abs(hit.start - 18.3) < 1e-6   # inside the shot: stays with the action
+    assert loop.end == 30.0                                         # music covers the longer movie
+
+
+def test_stretch_then_shrink_gives_the_original_back():
+    from questcut.edit_ops import stretch_clips
+    p, cam, bar, spell, hit, loop, v1 = small_project()
+    first = {c.id: (c.start, c.end) for c in p.all_clips()}
+    stretch_clips(p, [cam], 1.8)
+    stretch_clips(p, [cam], 1 / 1.8)
+    assert {c.id: (round(c.start, 3), round(c.end, 3)) for c in p.all_clips()} == first
+    assert abs(cam.props["speed"] - 1.0) < 1e-4
+
+
+def test_two_cameras_slowed_together_stay_in_sync():
+    from questcut.edit_ops import stretch_clips
+    from questcut.renderer import source_time
+    p = Project.new_default()
+    v1, v2 = [t for t in p.tracks if t.kind == "video"][::-1][:2]
+    a = Clip(new_id("c"), "video", 2, 10, "A", "m1", source_in=3)
+    b = Clip(new_id("c"), "video", 4, 6, "B", "m2", source_in=10.7)
+    v1.clips, v2.clips = [a], [b]
+    gap = [source_time(b, t - b.start) - source_time(a, t - a.start) for t in (5, 7, 9)]
+    stretch_clips(p, [a, b], 1.5)
+    t_new = [2 + (t - 2) * 1.5 for t in (5, 7, 9)]
+    gap2 = [source_time(b, t - b.start) - source_time(a, t - a.start) for t in t_new]
+    assert all(abs(x - y) < 1e-3 for x, y in zip(gap, gap2))   # within 1 ms (a frame is 33 ms)

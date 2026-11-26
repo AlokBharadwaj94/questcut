@@ -9,6 +9,19 @@ Version numbers are **BIG . SMALL . FIX**:
 The version you have is shown in the window title and in **Help → About QuestCut**.
 Each saved project also records which version saved it.
 
+## 1.1.0 (26 November 2026)
+
+**New: make a clip longer or shorter, and the whole movie follows**
+- Select a clip, right-click → *Make longer: slow motion* → **+20%**, **+50%**, **+80%** or any other amount
+  (also in the Edit menu). The clip plays slower and still shows the same moment from start to end.
+- Everything after it, on every track (sounds, spells, HUD, music), moves later, so the movie gets longer.
+- Sounds and HUD pieces inside the clip move with the action (a punch sound stays on the punch).
+- Game frames, bars and looping music that run over the clip get longer to cover it.
+- *Make shorter: faster* (−20%, −33%, −50%) does the opposite and moves everything after it earlier.
+- Select both cameras (Ctrl+click) to slow them together; they stay in step. QuestCut warns you when another
+  camera at the same moment was left at normal speed.
+- Option to silence the camera sound of the slowed clip (otherwise it plays slower and deeper).
+
 ## 1.0.1 (18 November 2026)
 
 The first numbered version. It includes everything built so far:
@@ -47,4 +60,4 @@ The first numbered version. It includes everything built so far:
 
 **Other**
 - Guide tab with 14 hands-on lessons and a practice project.
-- 134 automatic tests.
+- 136 automatic tests.

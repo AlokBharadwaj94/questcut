@@ -166,9 +166,9 @@ def insert_time(project, t, dur, skip=()):
     return n
 
 
-def remove_time(project, a, b):
+def remove_time(project, a, b, skip=()):
     """Cut the stretch a..b out of the whole movie (every unlocked track) and close it up.
-    Returns the number of pieces changed."""
+    Pieces whose id is in `skip` are left exactly where they are. Returns the number of pieces changed."""
     a, b = max(0.0, min(a, b)), max(a, b)
     gap = b - a
     if gap <= 0.005:
@@ -178,6 +178,8 @@ def remove_time(project, a, b):
         if tr.locked:
             continue
         for c in list(tr.clips):
+            if c.id in skip:
+                continue
             s, e = c.start, c.end
             if e <= a + EPS:                              # before: untouched
                 continue
@@ -208,6 +210,47 @@ def remove_time(project, a, b):
                 n += 1
         tr.sort()
     return n
+
+
+def stretch_clips(project, clips, factor):
+    """Make the selected pieces longer (factor > 1, slow motion) or shorter (factor < 1, faster).
+    Camera clips and sounds change speed so they still show the same moment from start to end.
+    Pieces that lie completely inside that stretch of time keep their place in the action
+    (a sound effect on a punch stays on the punch). Everything after it, on every unlocked track,
+    moves later (or earlier) so the whole movie gets longer (or shorter).
+    Returns the change in seconds."""
+    clips = [c for c in clips if c is not None]
+    if not clips or abs(factor - 1.0) < 1e-6:
+        return 0.0
+    s0 = min(c.start for c in clips)
+    e0 = max(c.end for c in clips)
+    delta = (e0 - s0) * (factor - 1.0)
+    sel = {c.id for c in clips}
+    locked = {c.id for tr in project.tracks if tr.locked for c in tr.clips}
+    inside = [c for c in project.all_clips()
+              if c.id not in sel and c.id not in locked and c.start > s0 + EPS and c.end <= e0 + EPS]
+    keep = sel | {c.id for c in inside}
+    if delta > 0:
+        # frames, bars, effect layers and looping music that end exactly with the stretched piece grow with it
+        ends_here = [c for c in project.all_clips() if c.id not in keep and c.id not in locked and is_stretch(c)
+                     and c.start <= s0 + EPS and abs(c.end - e0) < EPS]
+        insert_time(project, e0, delta, skip=keep)
+        for c in ends_here:
+            c.duration = round(c.duration + delta, 4)
+    else:
+        remove_time(project, e0 + delta, e0, skip=keep)
+    for c in inside:                                   # stay with the action
+        c.start = round(s0 + (c.start - s0) * factor, 4)
+    for c in clips:
+        c.start = round(s0 + (c.start - s0) * factor, 4)
+        c.duration = round(c.duration * factor, 4)
+        if c.media_id and not c.freeze and c.kind in ("video", "audio"):
+            c.props["speed"] = float(c.props.get("speed", 1.0) or 1.0) / factor
+        for key, keys in c.keyframes.items():
+            c.keyframes[key] = [[round(k[0] * factor, 4)] + list(k[1:]) for k in keys]
+    for tr in project.tracks:
+        tr.sort()
+    return delta
 
 
 # ------------------------------------------------------------------ groups

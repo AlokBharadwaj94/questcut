@@ -4,7 +4,7 @@
 Made for a PhD movie filmed with a GoPro and a second camera, with colleagues playing the NPCs.
 Runs on **Windows, macOS and Linux**; projects move freely between them, and the export is a normal MP4.
 
-**Current version: 1.0.1** · [what changed](CHANGELOG.md)
+**Current version: 1.1.0** · [what changed](CHANGELOG.md)
 
 [![tests](https://github.com/AlokBharadwaj94/questcut/actions/workflows/tests.yml/badge.svg)](https://github.com/AlokBharadwaj94/questcut/actions/workflows/tests.yml)
 
@@ -19,6 +19,8 @@ Runs on **Windows, macOS and Linux**; projects move freely between them, and the
 - **Edits that move the whole movie**: *Insert mode* (a clip dropped in the middle pushes everything after it
   later, on every track), *insert empty time*, and *remove a marked stretch of time from every track* so nothing
   gets out of sync. Animations stay exact on both sides of a cut.
+- **Make a clip longer (slow motion) or shorter (faster)** by 20%, 50%, 80% or any amount: everything after it
+  moves along on every track, and sounds inside the clip stay with the action.
 - **Select many** by dragging a box, move or delete them together, and **group** pieces (G) so they always move as one.
   Every one-click sequence comes out as a group.
 
@@ -190,7 +192,7 @@ faster, and the lab PC with NVENC is faster again. Use **Export → Quick test (
 
 ## 8 · Version numbers
 
-QuestCut versions look like **1.0.1** = **BIG . SMALL . FIX**:
+QuestCut versions look like **1.1.0** = **BIG . SMALL . FIX**:
 **BIG** for big changes, **SMALL** when new features are added, **FIX** for bug fixes only.
 Your version is in the window title and under Help → About QuestCut. Every version is listed, with what
 changed, in [CHANGELOG.md](CHANGELOG.md) and under *Releases* on GitHub.

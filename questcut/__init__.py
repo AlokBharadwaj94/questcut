@@ -5,4 +5,4 @@
 #   SMALL - new features added
 #   FIX   - bug fixes only
 # Every change gets a line in CHANGELOG.md.
-__version__ = "1.0.1"
+__version__ = "1.1.0"
